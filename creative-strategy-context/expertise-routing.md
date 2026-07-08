@@ -20,6 +20,7 @@ Many of these docs end with a required sign-off line ("This is everything I know
 | Doc | What it is |
 |---|---|
 | `adapting-scripts.md` | The method for adapting an existing video or script (such as a breakout organic) into a new ad. |
+| `ai-writing-tells.md` | The written AI-slop signs — vocabulary, rhetoric, and formatting tells — and the lint-then-judge review every creative deliverable passes before it ships. |
 | `creative-strategy-fundamentals.md` | The senior-strategist priors — confidence before speed, the kill-list discipline, where curiosity tends to land, the trying-too-hard failure modes. |
 | `customer-review-mining-method.md` | How to mine customer reviews and comments for creative material — golden nuggets, denominators, theme rates. |
 | `emotional-delivery-and-timing.md` | The emotional landing state beneath hooks — valence/intensity and the TEEP buying phase (Trigger, Exploration, Evaluation, Purchase). |
@@ -53,6 +54,13 @@ Every script pulls language from real reviews, comments, surveys, voice of custo
 
 - `customer-review-mining-method.md` — the mining method: golden nuggets, denominators, theme rates
 - `organic-social-analysis.md` — how to read the brand's own and the niche's organic as a strategist, where in-play and adjacent shots and real customer language are seen
+
+## The review gates — the independent AI-slop check
+
+Every script runs through two independent reviewer agents before it ships (see `.claude/agents/`). The voice gate reads this doctrine:
+
+- `ai-writing-tells.md` — the written-slop sign families and the false-positive discipline; the `creative-voice-review` agent lints against it (`scripts/voice-lint.py`) and judges the flags
+- `spoken-script-voice.md` — the spoken twin; the voice gate loads it for anything spoken aloud
 
 ## The strategist priors behind the idea gate
 

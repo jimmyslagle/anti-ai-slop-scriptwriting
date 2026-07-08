@@ -1,6 +1,5 @@
 ---
 summary: "The method behind a brand's visual vocabulary — in-play / adjacent / out-of-play shot classification, the script-congruence and format-dependence rules."
-status: pending Jimmy's review [~]
 purpose: The doctrine of grounded visual direction for ads. AI invents generic visuals because it has no record of what a brand has actually filmed. The fix mirrors the spoken-script-voice fix. Learn the brand's visual vocabulary from what already exists on film, then map the expansion frontier from its orbit. Every method below is drawn from real visual data the Parker MCP exposes: the visual_hook, creator_demographic, storyboard, and TikTok video-report fields studied across own-account ads, captured competitors, affinity brands, and top organic TikTok in the niche. No invented visuals. Every shot described below was pulled from that data and is attributed.
 layer: creative-strategy-context, an expertise method, not a brand doc
 twin_of: spoken-script-voice.md. That doc governs the words, this one governs what is on screen.
