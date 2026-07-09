@@ -19,6 +19,8 @@ The important part: **the skill doesn't grade its own paper.** Before any script
 
 Both run every time, on their own, before you see anything — never offered as a "want me to review it?" The script comes back with both verdicts attached. If either bounces, the skill regenerates and re-runs rather than annotating around it.
 
+And it's not on the honor system: a bundled **Stop hook** (`.claude/hooks/gate-check.py`) checks every finished turn. If a script-shaped deliverable is going out without its two review verdicts, the hook blocks the turn and sends the model back to run the gates. The skill instructs; the hook enforces.
+
 The linters are plain Python (standard library only — nothing to install). You can run them yourself: `python3 scripts/voice-lint.py yourscript.md`.
 
 ## What's in here
@@ -33,7 +35,8 @@ The linters are plain Python (standard library only — nothing to install). You
   hooks/
     craft-context.py           injects the doc catalog every turn, so the craft docs load themselves
     pull-log.py                logs MCP data pulls so the grounding gate can verify them
-  settings.json                wires both hooks in
+    gate-check.py              blocks any script from shipping without both review verdicts
+  settings.json                wires all three hooks in
 
 scripts/
   voice-lint.py                mechanical AI-tells linter (the voice gate runs this)

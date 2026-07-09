@@ -1,5 +1,5 @@
 {
-  "$comment": "Committed project config for the brand brain. Travels with the repo: clone it into a Claude Code cloud instance and the context hook + routine skills are live immediately. The PostToolUse hook keeps a session pull log (in the OS temp dir, never in the repo) that the grounding gate verifies data pulls against. Personal/instance-specific overrides (MCP server connections, model, theme) belong in .claude/settings.local.json, which is gitignored. See .claude/README.md for the full routines model.",
+  "$comment": "Committed project config. Travels with the repo: clone it into any Claude Code instance and the hooks are live immediately. UserPromptSubmit injects the craft catalog every turn; PostToolUse keeps a session pull log (in the OS temp dir, never in the repo) that the grounding gate verifies data pulls against; Stop blocks any script from shipping without both gate receipts (Grounding Review, Voice Review). Personal/instance-specific overrides (MCP server connections, model, theme) belong in .claude/settings.local.json, which is gitignored.",
   "hooks": {
     "UserPromptSubmit": [
       {
@@ -19,6 +19,16 @@
           {
             "type": "command",
             "command": "python3 .claude/hooks/pull-log.py 2>/dev/null || true"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 .claude/hooks/gate-check.py 2>/dev/null || true"
           }
         ]
       }
