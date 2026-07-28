@@ -57,7 +57,7 @@ Every script pulls language from real reviews, comments, surveys, voice of custo
 
 ## The review gates — the independent AI-slop check
 
-Every script runs through two independent reviewer agents before it ships (see `.claude/agents/`). The voice gate reads this doctrine:
+Every script runs through two independent reviewer agents before it ships (their definitions live in `skill/reviewers/`, spawned by whichever harness you are in). The voice gate reads this doctrine:
 
 - `ai-writing-tells.md` — the written-slop sign families and the false-positive discipline; the `creative-voice-review` agent lints against it (`scripts/voice-lint.py`) and judges the flags
 - `spoken-script-voice.md` — the spoken twin; the voice gate loads it for anything spoken aloud

@@ -2,8 +2,9 @@
 __pycache__/
 *.pyc
 
-# Claude Code local overrides
+# Harness local overrides
 .claude/settings.local.json
+.codex/config.toml
 
 # OS
 .DS_Store

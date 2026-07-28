@@ -14,6 +14,12 @@ never trips it: the block only fires when the message uses the script
 deliverable's markers (a "The Script" heading, or a hook + beats + CTA
 structure) and is missing a receipt.
 
+Harness-neutral by design. Codex implements the same Stop hook contract as
+Claude Code and additionally supplies `last_assistant_message` on the payload,
+so we prefer that field and fall back to parsing the JSONL transcript, which is
+what Claude Code gives us. Note that Codex does not load project-local hooks —
+wiring this up there is a manual step, documented in the README.
+
 Fails open on any parsing error — a broken hook must never lock up the chat.
 """
 
@@ -79,7 +85,10 @@ def main():
     if payload.get("stop_hook_active"):
         return 0
 
-    text = last_assistant_text(payload.get("transcript_path", ""))
+    # Codex hands us the final message directly; Claude Code gives a transcript.
+    text = payload.get("last_assistant_message")
+    if not text:
+        text = last_assistant_text(payload.get("transcript_path") or "")
     if not text:
         return 0
 
@@ -89,12 +98,12 @@ def main():
             "reason": (
                 "This message delivers a script without its gate receipts. "
                 "The output contract requires both independent reviews before a "
-                "script ships: spawn the context-grounding-review agent "
-                "(.claude/agents/context-grounding-review.md) on the draft, then "
-                "the creative-voice-review agent "
-                "(.claude/agents/creative-voice-review.md), apply what they "
+                "script ships: spawn the grounding reviewer "
+                "(skill/reviewers/context-grounding-review.md) on the draft in "
+                "its own context, then the voice reviewer "
+                "(skill/reviewers/creative-voice-review.md), apply what they "
                 "return, and re-present the script with its '### Grounding "
-                "Review' and '### Voice Review' blocks carrying the agents' "
+                "Review' and '### Voice Review' blocks carrying the reviewers' "
                 "verbatim verdicts. Do not write the verdicts yourself."
             ),
         }))

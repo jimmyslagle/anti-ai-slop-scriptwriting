@@ -2,8 +2,8 @@
 """grounding-check: deterministic scan for ungrounded creative/strategy output.
 
 The mechanical layer of the grounding gate. The judgment layer is the
-context-grounding-review agent (.claude/agents/context-grounding-review.md),
-which runs this first and then decides what the findings mean.
+grounding reviewer (skill/reviewers/context-grounding-review.md), which runs
+this first and then decides what the findings mean.
 
 Three checks, all cold:
 
@@ -51,7 +51,10 @@ PATH_PREFIXES = [
     "parker-system/",
     "creative-strategy-context/",
     "parker-system/creative-strategy-context/",
-    "creative-strategy-context/",
+    # The harness-neutral skill layout: a doc may be cited by its short name.
+    "skill/",
+    "skill/scriptwriting/",
+    "skill/reviewers/",
 ]
 
 

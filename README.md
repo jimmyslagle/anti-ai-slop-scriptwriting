@@ -1,6 +1,6 @@
 # Anti-AI-Slop Script Writing Skill
 
-A drop-in Claude Code skill for writing ad scripts that sound **spoken, not written** — and the craft docs and independent review agents that make it work. It's built to beat the thing every AI script does by default: clean, smooth, em-dash-cadenced copy that reads fine on the page and dies the second someone says it out loud.
+A drop-in skill for **Claude Code and Codex** that writes ad scripts sounding **spoken, not written** — and the craft docs and independent review agents that make it work. It's built to beat the thing every AI script does by default: clean, smooth, em-dash-cadenced copy that reads fine on the page and dies the second someone says it out loud.
 
 This is a standalone slice of the Parker marketing-intelligence brain, extracted so anyone can copy it into their own setup and use it.
 
@@ -14,29 +14,44 @@ The AI-tells doctrine — no em-dash cadence, no smooth triplets, no "it's not j
 
 The important part: **the skill doesn't grade its own paper.** Before any script reaches you, it automatically spawns two *independent* reviewer agents — running in their own context, having not written the draft — and both have to pass. This is the difference between a skill that *says* "avoid AI tells" and one that actually catches them.
 
-- **Grounding gate** (`.claude/agents/context-grounding-review.md`) — an independent strategist that re-reads the method docs, runs `scripts/grounding-check.py`, and verifies the script was built from real context: no fabricated facts, numbers and specs trace to a source, the methods were applied not just cited. Returns `grounded` or `bounced`.
-- **Voice gate** (`.claude/agents/creative-voice-review.md`) — an independent reader that runs the mechanical linter `scripts/voice-lint.py` against the AI-tells doctrine, then judges every flag by ear (catching what regex can't) and rewrites in the brand's register. Returns `ships` or `flagged`.
+- **Grounding gate** (`skill/reviewers/context-grounding-review.md`) — an independent strategist that re-reads the method docs, runs `scripts/grounding-check.py`, and verifies the script was built from real context: no fabricated facts, numbers and specs trace to a source, the methods were applied not just cited. Returns `grounded` or `bounced`.
+- **Voice gate** (`skill/reviewers/creative-voice-review.md`) — an independent reader that runs the mechanical linter `scripts/voice-lint.py` against the AI-tells doctrine, then judges every flag by ear (catching what regex can't) and rewrites in the brand's register. Returns `ships` or `flagged`.
 
 Both run every time, on their own, before you see anything — never offered as a "want me to review it?" The script comes back with both verdicts attached. If either bounces, the skill regenerates and re-runs rather than annotating around it.
 
-And it's not on the honor system: a bundled **Stop hook** (`.claude/hooks/gate-check.py`) checks every finished turn. If a script-shaped deliverable is going out without its two review verdicts, the hook blocks the turn and sends the model back to run the gates. The skill instructs; the hook enforces.
+In Claude Code it's not even on the honor system: a bundled **Stop hook** (`.claude/hooks/gate-check.py`) checks every finished turn. If a script-shaped deliverable is going out without its two review verdicts, the hook blocks the turn and sends the model back to run the gates. The skill instructs; the hook enforces. Codex runs the same two gates as independent subagents, but it can't load project-local hooks, so there the contract is instruction-level — see [Codex](#codex) below.
 
 The linters are plain Python (standard library only — nothing to install). You can run them yourself: `python3 scripts/voice-lint.py yourscript.md`.
 
 ## What's in here
 
+The method, the process files, and the two gate definitions are **harness-neutral** and live in `skill/`. The `.claude/` and `.codex/` folders hold only thin files that point at them, plus whatever is genuinely specific to that harness.
+
 ```
-.claude/
-  skills/scriptwriting/        The skill: SKILL.md, strategy.md, and ~25 process files
-                               (adapt-a-reference, script-from-review, write-vsl, and more)
-  agents/
+skill/                         The craft, shared by both harnesses:
+  scriptwriting/
+    method.md                  the method — flow, output contract, gates, hard rules
+    strategy.md                picking the path for a given request
+    processes/                 ~25 process files (adapt-a-reference, script-from-review,
+                               write-vsl, and more) — start at processes/INDEX.md
+  reviewers/
     context-grounding-review.md    the grounding gate — built from the right context, nothing faked
     creative-voice-review.md       the voice gate — the independent AI-slop reviewer
+
+.claude/                       Claude Code:
+  skills/scriptwriting/SKILL.md   thin — triggers + how Claude spawns the gates
+  agents/*.md                     thin — point at skill/reviewers/
   hooks/
     craft-context.py           injects the doc catalog every turn, so the craft docs load themselves
     pull-log.py                logs MCP data pulls so the grounding gate can verify them
     gate-check.py              blocks any script from shipping without both review verdicts
   settings.json                wires all three hooks in
+
+.codex/                        Codex:
+  skills/scriptwriting/SKILL.md   thin — triggers + how Codex spawns the gates
+
+AGENTS.md                      Codex's standing instructions: the craft-catalog rule and the
+                               gate contract, written down because Codex won't run the hooks
 
 scripts/
   voice-lint.py                mechanical AI-tells linter (the voice gate runs this)
@@ -61,13 +76,27 @@ system/parker-tools.md         What the Parker MCP can pull (reference ads, revi
 
 ## Installing it
 
-Copy this repo's `.claude/`, `creative-strategy-context/`, `scripts/`, and `system/` folders into the root of any project you run Claude Code in (a brand workspace, a repo, wherever your ad work lives). Then just ask:
+Copy this repo's `skill/`, `creative-strategy-context/`, `scripts/`, `system/`, and `AGENTS.md` into the root of the project where your ad work lives — plus `.claude/` if you use Claude Code, `.codex/` if you use Codex, or both. Then just ask:
 
 > *write me a script for a 30-second cold-traffic ad*
 
-The skill triggers on natural phrases — "write me a script," "adapt this ad," "VSL script," "rewrite this for our brand," and more. On every turn, the bundled hook drops the craft catalog in front of the model so it loads the right docs instead of writing from memory, and the two review agents run automatically before the script comes back.
+The skill triggers on natural phrases — "write me a script," "adapt this ad," "VSL script," "rewrite this for our brand," and more.
 
-Keep the folder layout intact — the skill spawns the agents by their `.claude/agents/` path and the agents run the linters by their `scripts/` path, so those relative locations matter.
+Keep the folder layout intact. Everything resolves by relative path from the repo root: the thin skill files point at `skill/`, the reviewers run the linters out of `scripts/`, and the craft docs are found under `creative-strategy-context/`.
+
+### Claude Code
+
+Nothing to install. Drop the folders in and it's live. On every turn the bundled hook puts the craft catalog in front of the model so it loads the right docs instead of writing from memory, and the two review agents run automatically before the script comes back — with the Stop hook blocking anything that tries to skip them.
+
+### Codex
+
+Also nothing to install — Codex picks up `.codex/skills/scriptwriting/` from the project and reads `AGENTS.md` automatically. Verified against Codex CLI 0.145.
+
+Two real differences worth knowing:
+
+**The gates still run, but nothing enforces them.** Codex does not load project-local hooks — they only come from your own Codex home or an installed plugin, and either way they sit behind a one-time "these hooks need review" approval. So the Stop hook that blocks a receiptless script in Claude Code does not fire here. The skill and `AGENTS.md` both state the gate contract in hard terms, and the reviewers still run as independent subagents through Codex's `spawn_agent`, but on Codex the discipline is instruction-level. If a script ever comes back without its **Grounding Review** and **Voice Review** blocks, it skipped the gates — send it back.
+
+**If you want the mechanical enforcement anyway,** the hooks in `.claude/hooks/` are plain Python and Codex implements the same hook contract (same event names, same `decision: block` semantics). `gate-check.py` already reads Codex's `last_assistant_message` field as well as Claude's transcript. Wiring them up means adding a `[hooks]` block to your `~/.codex/config.toml` pointing at absolute paths, then approving the hooks once when Codex prompts. That is a per-machine setup step, not something the repo can do for you — which is exactly why the contract is written into `AGENTS.md` instead.
 
 ## The Parker MCP dependency
 

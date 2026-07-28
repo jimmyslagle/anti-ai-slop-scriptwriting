@@ -22,7 +22,7 @@ _CANDIDATES = [
 ROUTING = next((p for p in _CANDIDATES if p.exists()), _CANDIDATES[0])
 
 INSTRUCTION = (
-    "The base Claude harness knows nothing about creative strategy, so assume your own "
+    "The base harness knows nothing about creative strategy, so assume your own "
     "creative-strategy knowledge is thin and ungrounded until you load the craft docs. "
     "For anything touching creative strategy, before you answer: reason over the craft "
     "catalog below generously, open every method doc that would genuinely help, and load "
@@ -33,7 +33,8 @@ INSTRUCTION = (
     "Use the vault hard and honor the brand hard rules. "
     "And creative deliverables have no casual path: any words a customer will read or hear "
     "— a script, a headline, a hook, ad copy, even a quick one — route through their skill "
-    "in .claude/skills/ and ship with both gate receipts (Grounding Review, Voice Review). "
+    "(.claude/skills/ or .codex/skills/, whichever this harness uses) and ship with both "
+    "gate receipts (Grounding Review, Voice Review). "
     "An inline answer carrying customer-facing copy without those receipts skipped the "
     "gates; route it through the skill instead."
 )
