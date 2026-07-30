@@ -1,3 +1,7 @@
+All of these skills are baked into our AI creative strategy tool, Parker! Use code "PARKERBRAIN" at checkout to get a free month and test it out!
+
+Link here: https://heyparker.ai/
+
 # Anti-AI-Slop Script Writing Skill
 
 A drop-in skill for **Claude Code and Codex** that writes ad scripts sounding **spoken, not written** — and the craft docs and independent review agents that make it work. It's built to beat the thing every AI script does by default: clean, smooth, em-dash-cadenced copy that reads fine on the page and dies the second someone says it out loud.
