@@ -25,7 +25,7 @@ Both run every time, on their own, before you see anything — never offered as 
 
 In Claude Code it's not even on the honor system: a bundled **Stop hook** (`.claude/hooks/gate-check.py`) checks every finished turn. If a script-shaped deliverable is going out without its two review verdicts, the hook blocks the turn and sends the model back to run the gates. The skill instructs; the hook enforces. Codex runs the same two gates as independent subagents, but it can't load project-local hooks, so there the contract is instruction-level — see [Codex](#codex) below.
 
-The linters are plain Python (standard library only — nothing to install). You can run them yourself: `python3 scripts/voice-lint.py yourscript.md`.
+The linters are plain Python (standard library only — nothing to install). You can run them yourself: `python3 scripts/voice-lint.py yourscript.md`. The voice linter's coverage is pinned to the tells doctrine by a test suite — `python3 scripts/test_voice_lint.py` — where every tell family carries a WRONG line that must fire and a human RIGHT line that must not, so the linter can't quietly drift away from the docs it enforces.
 
 ## What's in here
 
@@ -60,6 +60,7 @@ AGENTS.md                      Codex's standing instructions: the craft-catalog 
 scripts/
   voice-lint.py                mechanical AI-tells linter (the voice gate runs this)
   grounding-check.py           deterministic grounding checker (the grounding gate runs this)
+  test_voice_lint.py           WRONG/RIGHT tests pinning the linter to the tells doctrine
 
 creative-strategy-context/     The knowledge docs the skill and the gates read:
   spoken-script-voice.md         ← the anti-AI-slop core: human-voice doctrine + AI-tells audit

@@ -79,7 +79,8 @@ PATTERNS = [
         r"\b(experts?\s+(say|agree|argue|recommend)|studies\s+show|"
         r"research\s+(shows|suggests)|industry\s+(reports?|insiders)|"
         r"observers\s+(have\s+)?not(e|ed)|many\s+(believe|agree)|"
-        r"customers\s+rave|scientists\s+(say|agree)|doctors\s+agree)\b",
+        r"customers\s+rave|scientists\s+(say|agree)|doctors\s+agree|"
+        r"\w+(ists|ologists|ians|icians)\s+(say|agree|argue|recommend))\b",
         re.I),
      "weasel attribution with no named source — also a compliance risk"),
     ("puffery register", re.compile(
@@ -140,7 +141,46 @@ PATTERNS = [
         r"\bwhether\s+you'?re\s+(a\s+)?\w+([\s\w]*)\s+or\s+(a\s+)?\w+",
         re.I),
      "'whether you're X or Y' — names everyone, lands with no one"),
+    ("acting note", re.compile(
+        r"[\(\[]\s*(?:[a-z]+ly|pauses?|beat|laughs?|laughing|smiles?|"
+        r"smiling|sighs?|sighing|whispers?|whispering|shrugs?|winks?|"
+        r"gasps?|chuckles?|grins?|nervous|excited|deadpan|"
+        r"to\s+camera|voice[- ]?over|v\.?o\.?)\s*[\)\]]", re.I),
+     "acting/emotion direction on dialogue — if the line needs a note to "
+     "land, rewrite the line until it lands alone; physical direction goes "
+     "in the visual column, not inline on the words"),
 ]
+
+
+def _wc(s):
+    return len(re.findall(r"[\w'-]+", s))
+
+
+def _first_word(s):
+    m = re.search(r"[\w'-]+", s.lower())
+    return m.group(0) if m else ""
+
+
+def _uniform_drumbeat(units):
+    """True when 3+ short units march in lockstep: same length (+-1), same
+    ending punctuation, distinct openers. Anaphora (same opener, deliberate)
+    and jagged fragment stacks (varied lengths, the human move) both pass."""
+    if len(units) < 3:
+        return False
+    counts = [_wc(u) for u in units]
+    if any(c == 0 or c > 6 for c in counts):
+        return False
+    if max(counts) - min(counts) > 1:
+        return False
+    ends = {u[-1] for u in units if u and u[-1] in ".!?"}
+    if len(ends) != 1:
+        return False
+    firsts = {_first_word(u) for u in units}
+    if len(firsts) < len(units):        # a repeated opener is anaphora, not a tell
+        return False
+    if len({u.lower() for u in units}) < len(units):
+        return False
+    return True
 
 
 def check_line(line):
@@ -159,6 +199,23 @@ def check_line(line):
     if line.count("—") + line.count(" - ") + line.count(" – ") >= 2:
         flags.append(("em-dash cadence", "—…—",
                       "stacked dramatic clauses on dashes"))
+    # written pause: the ellipsis is the page showing silence. A mouth fills
+    # the gap with a sound (a "so," an "I mean," a repeated word), so a
+    # spoken line rarely goes silent mid-thought. The judgment layer exempts
+    # written deliverables, where an ellipsis can be legitimate punctuation.
+    if "…" in line or "..." in line:
+        flags.append(("written pause (ellipsis)", "…",
+                      "spoken register: voice the pause with a filler instead "
+                      "of a written gap — judgment layer exempts written copy"))
+    # inline stacked-declarative drumbeat: three or more short sentences on
+    # one line, uniform in length and all ending the same way, with different
+    # openers. Varied fragment stacks ("Stiff. Tight in the thighs. Digging by
+    # noon.") are the human move and pass — the tell is the lockstep sameness.
+    sents = [s.strip() for s in re.split(r"(?<=[.!?])\s+", line) if s.strip()]
+    if _uniform_drumbeat(sents):
+        flags.append(("stacked-declarative drumbeat", " / ".join(sents[:3]),
+                      "consecutive same-shape statements read as copy — break "
+                      "the rhythm with a fragment or a run-on that self-corrects"))
     # balanced triplet: "X, Y, and Z" of short, matching-weight items
     trip = re.search(r"\b([\w-]+),\s+([\w-]+),\s+and\s+([\w-]+)\b", line)
     if trip and all(len(g) <= 13 for g in trip.groups()) \
@@ -172,6 +229,38 @@ def check_line(line):
     return flags
 
 
+# Lines that are structure, not dialogue — headers, list items, tables,
+# timing marks, and "Label:" beats — are skipped by the cross-line pass so a
+# script's scaffolding doesn't read as a drumbeat.
+_SCAFFOLD = re.compile(r"^\s*(?:[#>|*+\-]|\d|[A-Z][\w ]{0,18}:)")
+
+
+def check_document(lines):
+    """Cross-line tells the per-line pass can't see. Currently: the
+    stacked-declarative drumbeat spread across consecutive dialogue lines
+    ('Designed to move.' / 'Built to last.' / 'Made to fit.'), which reads as
+    copy the same way the inline version does."""
+    flags = []
+    prose = [(i, l.strip()) for i, l in enumerate(lines, 1)
+             if l.strip() and not _SCAFFOLD.match(l)]
+    i = 0
+    while i < len(prose):
+        j = i
+        while j + 1 < len(prose) and prose[j + 1][0] == prose[j][0] + 1:
+            j += 1
+        run = prose[i:j + 1]
+        for k in range(len(run) - 2):
+            window = [t for _, t in run[k:k + 3]]
+            if _uniform_drumbeat(window):
+                flags.append((run[k][0], "stacked-declarative drumbeat",
+                              " / ".join(window),
+                              "three consecutive same-shape lines — vary the "
+                              "middle one's shape so the beats don't march"))
+                break
+        i = j + 1
+    return flags
+
+
 def main(argv):
     if len(argv) != 2:
         print(__doc__.strip().splitlines()[0])
@@ -182,14 +271,20 @@ def main(argv):
     else:
         with open(argv[1], encoding="utf-8") as f:
             text = f.read()
-    total, report = 0, []
+    total, flagged = 0, {}
     lines = text.splitlines()
     for i, line in enumerate(lines, 1):
         if not line.strip():
             continue
         for name, evidence, note in check_line(line):
             total += 1
-            report.append(f'  L{i} [{name}] "{evidence}" — {note}')
+            flagged.setdefault(i, []).append(
+                f'  L{i} [{name}] "{evidence}" — {note}')
+    for i, name, evidence, note in check_document(lines):
+        total += 1
+        flagged.setdefault(i, []).append(
+            f'  L{i} [{name}] "{evidence}" — {note}')
+    report = [r for i in sorted(flagged) for r in flagged[i]]
     n_lines = max(1, sum(1 for l in lines if l.strip()))
     print(f"voice-lint: {total} flag(s) across {n_lines} non-empty lines "
           f"(density {total / n_lines:.2f})")
